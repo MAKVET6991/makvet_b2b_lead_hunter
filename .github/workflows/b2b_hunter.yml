@@ -1,0 +1,27 @@
+﻿name: Daily Automated B2B Client Hunter (24/7)
+on:
+  schedule:
+    - cron: '0 15 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  hunt-b2b-clients:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Hunt Local US Businesses & Send AI Agency Pitches
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+        run: python b2b_hunter.py
+      - name: Save Contacted Leads History
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "MakVet B2B Hunter"
+          git add hunter_state.json
+          git commit -m "chore(b2b): updated contacted leads state" || exit 0
+          git push
