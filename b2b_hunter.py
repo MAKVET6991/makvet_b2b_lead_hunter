@@ -18,7 +18,7 @@ def scrape_email(url):
             req = urllib.request.Request(base + path, headers={"User-Agent": "Mozilla/5.0 (compatible; MakVetBot/1.0)"})
             html = urllib.request.urlopen(req, timeout=6).read().decode("utf-8", errors="ignore")
             emails = re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", html)
-            bad = ["sentry", "example", "wix", "wordpress", "png", "jpg", "jpeg", "svg", "noreply", "privacy", "domain.com", "schema", "godaddy", "cloudflare", "email.com", ".gov", ".edu", "wikimedia", "wikipedia"]
+            bad = ["sentry", "example", "wix", "wordpress", "png", "jpg", "jpeg", "svg", "noreply", "privacy", "domain.com", "schema", "godaddy", "cloudflare", "email.com", ".gov", ".edu", ".webp", ".gif", ".ico", "webmaster@", "wikimedia", "wikipedia"]
             clean = [e.lower() for e in emails if not any(b in e.lower() for b in bad) and len(e) < 55]
             if clean:
                 return clean[0]
@@ -43,7 +43,7 @@ def hunt_us_companies_wikidata(qid, offset):
         for row in data.get("results", {}).get("bindings", []):
             name = row.get("itemLabel", {}).get("value", "").strip()
             site = row.get("site", {}).get("value", "").strip()
-            if not name or not site or name.startswith("Q"):
+            if not name or not site or name.startswith("Q") or any(big in name.lower() for big in ["university", "hospital", "llp", "polk", "rosenman", "cooley", "drinker", "wright", "national", "international"]):
                 continue
             em = scrape_email(site)
             if em:
@@ -106,3 +106,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
