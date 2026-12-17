@@ -31,7 +31,7 @@ def hunt_us_companies_wikidata(qid, offset):
     sparql = f"""
     SELECT DISTINCT ?itemLabel ?site WHERE {{
       ?item wdt:P31/wdt:P279* wd:{qid};
-            wdt:P17 wd:Q30;
+            VALUES ?country { wd:Q30 wd:Q16 wd:Q145 wd:Q408 wd:Q878 } ?item wdt:P17 ?country;
             wdt:P856 ?site.
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
     }} LIMIT 35 OFFSET {offset}
@@ -89,7 +89,7 @@ def main():
         if ld["email"] in contacted:
             continue
         subj = f"Quick question about {ld['business_name']}'s missed calls"
-        body = f"<p>Hi {ld['business_name']} Team,</p><p>I'm Malik from <strong>Malik Anas Holdings LLC</strong> (New York). We help {sector} across the US capture 100% of missed calls and book appointments 24/7 using a custom AI Receptionist.</p><p>We'd love to build a <strong>free 7-day pilot</strong> for {ld['business_name']} with zero obligation. Just reply <strong>YES</strong> if you'd like a quick 5-minute demo!</p><p>Best,<br><strong>Malik Mohamed</strong><br>Founder, Malik Anas Holdings LLC • (607) 222-7048</p>"
+        body = f"<p>Hi {ld['business_name']} Team,</p><p>I'm Malik from <strong>Malik Anas Holdings LLC</strong> (New York). We help {sector} worldwide capture 100% of missed calls and book appointments 24/7 using a custom AI Receptionist.</p><p>We'd love to build a <strong>free 7-day pilot</strong> for {ld['business_name']} with zero obligation. Just reply <strong>YES</strong> if you'd like a quick 5-minute demo!</p><p>Best,<br><strong>Malik Mohamed</strong><br>Founder, Malik Anas Holdings LLC • (607) 222-7048</p>"
         if send_brevo(ld["email"], subj, body, owner):
             contacted.add(ld["email"])
             sent.append(ld)
@@ -97,7 +97,7 @@ def main():
 
     rows = "".join([f"<li><strong>{x['business_name']}</strong> — <code>{x['email']}</code> (<a href='{x['website']}'>site</a>)</li>" for x in sent]) or "<li>Batch scanned; advancing offset automatically.</li>"
     rep = f"<h3>Nationwide US B2B Hunter Report ({datetime.utcnow().strftime('%Y-%m-%d')})</h3><p>Sector: <strong>{sector}</strong> | Sent: <strong>{len(sent)}</strong> real pitches</p><ul>{rows}</ul>"
-    send_brevo(owner, f"🇺🇸 US B2B Hunter: Pitched {len(sent)} {sector}", rep, owner)
+    send_brevo(owner, f"🌍 Global B2B Hunter: Pitched {len(sent)} {sector}", rep, owner)
 
     st["idx"] = idx + 1
     st["contacted"] = list(contacted)[-5000:]
@@ -106,4 +106,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
