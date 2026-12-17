@@ -49,10 +49,10 @@ def extract_email(base_url):
 
 def hunt_local_leads(osm_filter, lat, lon):
     leads = []
-    q = f'[out:json][timeout:18];(node(around:35000,{lat},{lon}){osm_filter}["name"];way(around:35000,{lat},{lon}){osm_filter}["name"];);out tags 45;'
+    q = f'[out:json][timeout:18];(node(around:35000,{lat},{lon}){osm_filter}["name"]["website"];way(around:35000,{lat},{lon}){osm_filter}["name"]["website"];);out tags 45;'
     u = "https://" + "overpass-api" + ".de/api/interpreter"
     try:
-        req = urllib.request.Request(u, data=f"data={urllib.parse.quote(q)}".encode("utf-8"), headers={"User-Agent": "MakVetNationalHunter/5.0"})
+        req = urllib.request.Request(u, data=f"data={urllib.parse.quote(q)}".encode("utf-8"), headers={"User-Agent": "Mozilla/5.0", "Referer": "https://makvetmarket.com"})
         res = json.loads(urllib.request.urlopen(req, timeout=22).read().decode("utf-8"))
         for el in res.get("elements", []):
             tags = el.get("tags", {})
@@ -121,3 +121,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
