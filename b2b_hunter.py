@@ -33,7 +33,7 @@ def hunt_clean_us_companies(kw, letter):
     try:
         colls = json.loads(urllib.request.urlopen("https://" + cc_host + "/collinfo.json", timeout=15).read().decode())
         api_base = colls[0]["cdx-api"]
-        q_url = f"{api_base}?url={letter}*{kw}*.com/*&output=json&limit=45&filter=status:200&filter=mime:text/html"
+        q_url = f"{api_base}?url=*.com/*{kw}*&from={letter}&to={letter}z&output=json&limit=60&filter=status:200&filter=mime:text/html"
         lines = urllib.request.urlopen(urllib.request.Request(q_url, headers={"User-Agent": "MakVetHunter/9.0"}), timeout=20).read().decode("utf-8", errors="ignore").splitlines()
         seen = set()
         for ln in lines:
@@ -103,3 +103,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
