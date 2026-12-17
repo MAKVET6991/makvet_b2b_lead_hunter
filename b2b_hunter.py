@@ -33,7 +33,7 @@ def hunt_live_domains(kw):
     try:
         colls = json.loads(urllib.request.urlopen("https://" + cc_host + "/collinfo.json", timeout=15).read().decode())
         api_base = colls[0]["cdx-api"]
-        q_url = f"{api_base}?url=*.com/*{kw}*&output=json&limit=40"
+        q_url = f"{api_base}?url=*.com/*{kw}*&filter=status:200&filter=mime:text/html&output=json&limit=40"
         lines = urllib.request.urlopen(urllib.request.Request(q_url, headers={"User-Agent": "MakVetHunter/8.0"}), timeout=20).read().decode("utf-8", errors="ignore").splitlines()
         seen = set()
         for ln in lines:
@@ -102,3 +102,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
