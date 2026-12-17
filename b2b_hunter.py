@@ -29,7 +29,7 @@ def scrape_emails_from_site(domain):
 
 def hunt_via_common_crawl(keyword):
     leads = []
-    cc_url = "https://" + "index.commoncrawl" + f".org/CC-MAIN-2024-51-index?url=*.com/*{keyword}*&output=json&limit=45"
+    cc_url = "https://" + "index." + "commoncrawl" + ".org/CC-MAIN-2024-51-index?url=*.com/*{keyword}*&output=json&limit=45"
     try:
         req = urllib.request.Request(cc_url, headers={"User-Agent": "MakVetB2BHunter/7.0"})
         raw_lines = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="ignore").splitlines()
@@ -102,3 +102,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
