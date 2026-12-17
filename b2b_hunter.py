@@ -1,54 +1,57 @@
-﻿import os, re, json, time, string, urllib.request
+﻿import os, re, json, time, urllib.request, urllib.parse
 from datetime import datetime
 
-SECTORS = [
-    ("Dental Clinics", "dental"),
-    ("HVAC & Plumbing", "plumbing"),
-    ("Law Firms", "law"),
-    ("Real Estate", "realty"),
-    ("Auto Repair", "auto"),
-    ("Med Spas", "medspa"),
-    ("Roofing & Contractors", "roofing"),
-    ("Chiropractic", "chiro")
+WIKI_SECTORS = [
+    ("Medical & Dental Clinics", "Q1774898"),
+    ("Law Firms & Legal Practices", "Q613142"),
+    ("Real Estate & Property Companies", "Q151885"),
+    ("Hospitals & Healthcare Centers", "Q16917"),
+    ("Automotive & Service Companies", "Q783794")
 ]
 
-def scrape_email(domain):
-    for proto in ["https://", "http://"]:
-        for path in ["", "/contact", "/contact-us"]:
-            try:
-                req = urllib.request.Request(proto + domain + path, headers={"User-Agent": "Mozilla/5.0 (compatible; MakVetBot/1.0)"})
-                html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
-                emails = re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", html)
-                bad = ["sentry", "example", "wix", "wordpress", "png", "jpg", "jpeg", "svg", "noreply", "privacy", "domain.com", "schema", "godaddy", "cloudflare", "email.com", ".gov", ".edu", "126.com", "163.com", "qq.com"]
-                clean = [e.lower() for e in emails if not any(b in e.lower() for b in bad) and len(e) < 55]
-                if clean:
-                    return clean[0]
-            except Exception:
-                pass
+def scrape_email(url):
+    if not url.startswith("http"):
+        url = "https://" + url
+    base = url.rstrip("/")
+    for path in ["", "/contact", "/contact-us", "/about"]:
+        try:
+            req = urllib.request.Request(base + path, headers={"User-Agent": "Mozilla/5.0 (compatible; MakVetBot/1.0)"})
+            html = urllib.request.urlopen(req, timeout=6).read().decode("utf-8", errors="ignore")
+            emails = re.findall(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", html)
+            bad = ["sentry", "example", "wix", "wordpress", "png", "jpg", "jpeg", "svg", "noreply", "privacy", "domain.com", "schema", "godaddy", "cloudflare", "email.com", ".gov", ".edu", "wikimedia", "wikipedia"]
+            clean = [e.lower() for e in emails if not any(b in e.lower() for b in bad) and len(e) < 55]
+            if clean:
+                return clean[0]
+        except Exception:
+            pass
     return ""
 
-def hunt_clean_us_companies(kw, letter):
+def hunt_us_companies_wikidata(qid, offset):
     leads = []
-    cc_host = "index." + "commoncrawl" + ".org"
+    sparql = f"""
+    SELECT DISTINCT ?itemLabel ?site WHERE {{
+      ?item wdt:P31/wdt:P279* wd:{qid};
+            wdt:P17 wd:Q30;
+            wdt:P856 ?site.
+      SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
+    }} LIMIT 35 OFFSET {offset}
+    """
+    u = "https://" + "query.wikidata" + ".org/sparql?format=json&query=" + urllib.parse.quote(sparql)
     try:
-        colls = json.loads(urllib.request.urlopen("https://" + cc_host + "/collinfo.json", timeout=15).read().decode())
-        api_base = colls[0]["cdx-api"]
-        q_url = f"{api_base}?url=*.com/*{kw}*&from={letter}&to={letter}z&output=json&limit=60&filter=status:200&filter=mime:text/html"
-        lines = urllib.request.urlopen(urllib.request.Request(q_url, headers={"User-Agent": "MakVetHunter/9.0"}), timeout=20).read().decode("utf-8", errors="ignore").splitlines()
-        seen = set()
-        for ln in lines:
-            u = json.loads(ln).get("url", "")
-            dom = u.split("/")[2].replace("www.", "").lower() if "://" in u else ""
-            if not dom or dom in seen or any(s in dom for s in ["yelp", "facebook", "yellowpages", "linkedin", "instagram", "google", "bing", "yahoo", "amazon", "zocdoc", "healthgrades", "avvo", "indeed", "glassdoor"]):
+        req = urllib.request.Request(u, headers={"User-Agent": "MakVetB2BHunter/10.0 (malikanasholdingsllc@gmail.com)"})
+        data = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))
+        for row in data.get("results", {}).get("bindings", []):
+            name = row.get("itemLabel", {}).get("value", "").strip()
+            site = row.get("site", {}).get("value", "").strip()
+            if not name or not site or name.startswith("Q"):
                 continue
-            seen.add(dom)
-            em = scrape_email(dom)
+            em = scrape_email(site)
             if em:
-                leads.append({"business_name": dom.split(".")[0].replace("-", " ").title(), "email": em, "website": "https://" + dom})
+                leads.append({"business_name": name[:55], "email": em, "website": site})
             if len(leads) >= 8:
                 break
     except Exception as ex:
-        print("Query note:", ex)
+        print("Wikidata note:", ex)
     return leads
 
 def send_brevo(to_email, subject, html_body, reply_to):
@@ -74,11 +77,11 @@ def send_brevo(to_email, subject, html_body, reply_to):
 def main():
     st = json.load(open("hunter_state.json")) if os.path.exists("hunter_state.json") else {"idx": 0, "contacted": []}
     idx = st["idx"]
-    sector, kw = SECTORS[idx % len(SECTORS)]
-    letter = string.ascii_lowercase[(idx // len(SECTORS)) % 26]
+    sector, qid = WIKI_SECTORS[idx % len(WIKI_SECTORS)]
+    offset = (idx // len(WIKI_SECTORS)) * 35
     owner = os.environ.get("SENDER_EMAIL", "malikanasholdingsllc@gmail.com").strip()
 
-    leads = hunt_clean_us_companies(kw, letter)
+    leads = hunt_us_companies_wikidata(qid, offset)
     contacted = set(st["contacted"])
     sent = []
 
@@ -92,15 +95,14 @@ def main():
             sent.append(ld)
             time.sleep(1)
 
-    rows = "".join([f"<li><strong>{x['business_name']}</strong> — <code>{x['email']}</code> (<a href='{x['website']}'>site</a>)</li>" for x in sent]) or "<li>Batch scanned; advancing to next letter automatically.</li>"
-    rep = f"<h3>Nationwide US B2B Hunter Report ({datetime.utcnow().strftime('%Y-%m-%d')})</h3><p>Sector: <strong>{sector} (Letter {letter.upper()})</strong> | Sent: <strong>{len(sent)}</strong> real pitches</p><ul>{rows}</ul>"
-    send_brevo(owner, f"🇺🇸 US B2B Hunter: Pitched {len(sent)} {sector} Companies", rep, owner)
+    rows = "".join([f"<li><strong>{x['business_name']}</strong> — <code>{x['email']}</code> (<a href='{x['website']}'>site</a>)</li>" for x in sent]) or "<li>Batch scanned; advancing offset automatically.</li>"
+    rep = f"<h3>Nationwide US B2B Hunter Report ({datetime.utcnow().strftime('%Y-%m-%d')})</h3><p>Sector: <strong>{sector}</strong> | Sent: <strong>{len(sent)}</strong> real pitches</p><ul>{rows}</ul>"
+    send_brevo(owner, f"🇺🇸 US B2B Hunter: Pitched {len(sent)} {sector}", rep, owner)
 
     st["idx"] = idx + 1
     st["contacted"] = list(contacted)[-5000:]
     json.dump(st, open("hunter_state.json", "w"))
-    print(f"ALPHABET_CDX_HUNT_OK: Sent {len(sent)} real pitches!")
+    print(f"WIKIDATA_HUNT_SUCCESS: Sent {len(sent)} real pitches!")
 
 if __name__ == "__main__":
     main()
-
