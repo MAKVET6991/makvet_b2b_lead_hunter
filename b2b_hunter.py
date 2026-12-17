@@ -33,13 +33,13 @@ def hunt_live_domains(kw):
     try:
         colls = json.loads(urllib.request.urlopen("https://" + cc_host + "/collinfo.json", timeout=15).read().decode())
         api_base = colls[0]["cdx-api"]
-        q_url = f"{api_base}?url=*{kw}*.com/*&filter=status:200&filter=mime:text/html&output=json&limit=40&page={random.randint(2, 35)}"
+        q_url = f"{api_base}?url=*.com/*{kw}*&output=json&limit=80&filter=status:200&filter=mime:text/html"
         lines = urllib.request.urlopen(urllib.request.Request(q_url, headers={"User-Agent": "MakVetHunter/8.0"}), timeout=20).read().decode("utf-8", errors="ignore").splitlines()
         seen = set()
         for ln in lines:
             u = json.loads(ln).get("url", "")
             dom = u.split("/")[2].replace("www.", "").lower() if "://" in u else ""
-            if not dom or dom[0].isdigit() or dom in seen or any(s in dom for s in ["yelp", "facebook", "yellowpages", "linkedin", "instagram", "google", "bing", "yahoo", "amazon", "zocdoc", "healthgrades", "avvo", "indeed", "glassdoor"]):
+            if not dom or dom.startswith("0") or dom in seen or any(s in dom for s in ["yelp", "facebook", "yellowpages", "linkedin", "instagram", "google", "bing", "yahoo", "amazon", "zocdoc", "healthgrades", "avvo", "indeed", "glassdoor"]):
                 continue
             seen.add(dom)
             em = scrape_email(dom)
@@ -102,6 +102,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
