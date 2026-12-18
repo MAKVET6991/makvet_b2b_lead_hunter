@@ -31,7 +31,7 @@ def hunt_us_companies_wikidata(qid, offset):
     sparql = f"""
     SELECT DISTINCT ?itemLabel ?site WHERE {{
       ?item wdt:P31/wdt:P279* wd:{qid};
-            VALUES ?country { wd:Q30 wd:Q16 wd:Q145 wd:Q408 wd:Q878 } ?item wdt:P17 ?country;
+            VALUES ?country {{ wd:Q30 wd:Q16 wd:Q145 wd:Q408 wd:Q878 }} ?item wdt:P17 ?country;
             wdt:P856 ?site.
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
     }} LIMIT 35 OFFSET {offset}
@@ -106,6 +106,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
